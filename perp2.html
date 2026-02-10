@@ -24,6 +24,13 @@
     .glow-blue-subtle { box-shadow: 0 0 15px rgba(59, 130, 246, 0.4); }
     .glow-purple-subtle { box-shadow: 0 0 15px rgba(168, 85, 247, 0.4); }
     .glow-indigo-subtle { box-shadow: 0 0 15px rgba(99, 102, 241, 0.4); }
+    /* AQI Threshold Colors */
+    .glow-green-400 { box-shadow: 0 0 20px rgba(34, 197, 94, 0.6), 0 0 40px rgba(34, 197, 94, 0.3); }
+    .glow-yellow-400 { box-shadow: 0 0 20px rgba(250, 204, 21, 0.6), 0 0 40px rgba(250, 204, 21, 0.3); }
+    .glow-orange-400 { box-shadow: 0 0 20px rgba(251, 146, 60, 0.6), 0 0 40px rgba(251, 146, 60, 0.3); }
+    .glow-red-500 { box-shadow: 0 0 20px rgba(239, 68, 68, 0.6), 0 0 40px rgba(239, 68, 68, 0.3); }
+    .glow-red-600 { box-shadow: 0 0 25px rgba(220, 38, 38, 0.8), 0 0 50px rgba(220, 38, 38, 0.4); }
+    .glow-purple-600 { box-shadow: 0 0 25px rgba(147, 51, 234, 0.8), 0 0 50px rgba(147, 51, 234, 0.4); }
     .policy-active {
       background: rgba(34, 197, 94, 0.2) !important;
       border-color: rgba(34, 197, 94, 0.5) !important;
@@ -51,16 +58,73 @@
     .animation-delay-100 { animation-delay: 0.1s; }
     .animation-delay-200 { animation-delay: 0.2s; }
     .map-transition { transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+    /* 🔥 ENHANCED SIMULATION MODAL */
+#simulationModal { 
+  background: radial-gradient(circle at center, rgba(6,20,40,0.98) 0%, rgba(0,0,0,0.99) 100%);
+}
+#simCanvas { 
+  background: linear-gradient(135deg, #0a0a1a 0%, #1a1a2e 50%, #16213e 100%);
+  filter: contrast(1.1) saturate(1.2);
+}
+.sim-hud { 
+  text-shadow: 0 0 20px rgba(255,255,255,0.8), 0 0 40px rgba(34,197,94,0.6);
+  font-family: 'Orbitron', sans-serif;
+}
+.sim-progress-fill {
+  background: linear-gradient(90deg, #10b981, #34d399, #6ee7b7, #10b981);
+  background-size: 200% 100%;
+  animation: progressShimmer 2s infinite linear;
+  box-shadow: 0 0 20px rgba(16,185,129,0.6);
+}
+@keyframes progressShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+.particle-glow { filter: drop-shadow(0 0 8px currentColor); }
+.smoke-particle { mix-blend-mode: screen; }
   </style>
 </head>
 <body class="bg-gradient-to-br from-slate-900 via-green-950/20 to-slate-900 min-h-screen p-4 text-white overflow-y-auto">
+  <!-- 🚀 ENHANCED 3D SIMULATION MODAL -->
+<div id="simulationModal" class="fixed inset-0 z-[10000] hidden">
+  <div class="absolute inset-0">
+    <canvas id="simCanvas" class="w-full h-full"></canvas>
+    
+    <!-- SIMULATION HUD -->
+    <div class="absolute top-12 left-1/2 -translate-x-1/2 text-center text-white sim-hud z-50">
+      <div class="text-5xl md:text-6xl font-black mb-6 bg-gradient-to-r from-emerald-400 via-teal-400 to-emerald-500 bg-clip-text text-transparent drop-shadow-2xl tracking-tight" id="simTitle">SIMULATION RUNNING</div>
+      <div class="text-2xl mb-8 font-mono tracking-widest opacity-90" id="simProgress">Analyzing Pollution Dispersion...</div>
+      
+      <!-- PROGRESS BAR -->
+      <div class="w-[90vw] max-w-3xl mx-auto mb-10 p-6 glass rounded-3xl backdrop-blur-3xl border border-emerald-400/30">
+        <div class="w-full h-5 bg-white/5 rounded-2xl overflow-hidden backdrop-blur-xl">
+          <div class="h-full sim-progress-fill rounded-2xl w-0 transition-all duration-[2000ms] ease-out glow-neon-green" id="simProgressBar"></div>
+        </div>
+        <div class="text-lg font-mono mt-3 flex justify-between text-emerald-300 tracking-wide">
+          <span id="simPhase">PHASE 1/5</span>
+          <span id="simTimer">00:23</span>
+        </div>
+      </div>
+      
+      <!-- LIVE METRICS -->
+      <div class="glass p-8 rounded-3xl backdrop-blur-3xl inline-flex items-center gap-12 text-2xl font-mono tracking-wide border border-white/20">
+        <div class="text-center">AQI: <span class="text-4xl font-black bg-gradient-to-r from-orange-400 to-red-500 bg-clip-text text-transparent" id="liveAQI">162</span> → <span class="text-4xl font-black bg-gradient-to-r from-emerald-400 to-teal-500 bg-clip-text text-transparent" id="targetAQI">148</span></div>
+        <div class="text-center">Coverage: <span class="text-3xl font-black text-emerald-400" id="coveragePercent">–25%</span></div>
+        <div class="text-center">Policies: <span class="text-3xl font-black text-emerald-400" id="activePolicyCount">3</span>/5</div>
+      </div>
+    </div>
+    
+    <!-- CLOSE BUTTON -->
+    <button onclick="closeSimulation()" class="absolute top-16 right-16 glass p-5 rounded-3xl text-white/80 hover:text-white text-3xl backdrop-blur-xl glow-neon-green hover:scale-110 hover:rotate-12 transition-all duration-300 border border-white/20 shadow-2xl z-50 font-mono tracking-wider font-bold">✕ CLOSE</button>
+  </div>
+</div>
   <!-- Centered Header -->
   <div class="text-center mb-6 animate-fadeInUp">
     <h1 class="text-4xl md:text-5xl lg:text-6xl font-orbitron font-black bg-gradient-to-r from-emerald-400 via-cyan-400 to-lime-400 bg-clip-text text-transparent drop-shadow-2xl mb-3 tracking-tight [text-shadow:0_0_20px_rgba(34,197,94,0.8)]">
       Urban Policy Decision Engine
     </h1>
     <div class="glass inline-block px-8 py-3 rounded-2xl text-sm text-emerald-300 glow-neon-green">
-      Andhra Pradesh Synthetic Dataset • Visakhapatnam + Multi-State Simulation
+      SHORT-TERM SIMULATION GENERATOR • Air Pollution Mitigation
     </div>
   </div>
 
@@ -70,25 +134,59 @@
       <!-- AQI Overview WITH DATASET CITIES -->
       <div class="glass rounded-2xl p-5 h-[47%] animate-fadeInUp animation-delay-100 relative overflow-hidden" id="aqiOverview">
         <div class="flex items-start gap-3 mb-4">
-          <div class="w-10 h-10 bg-gradient-to-br from-orange-400 to-red-400 rounded-xl flex items-center justify-center glow-orange-subtle shrink-0 mt-1">
+          <div class="w-10 h-10 bg-gradient-to-br from-orange-400 to-red-400 rounded-xl flex items-center justify-center glow-orange-subtle shrink-0 mt-1" id="aqiIcon">
             <i data-lucide="droplets" class="w-5 h-5"></i>
           </div>
           <div>
             <h4 class="text-lg font-orbitron font-bold mb-1">
               <span id="cityName">Visakhapatnam</span> AQI
             </h4>
-            <select id="citySelect" class="bg-slate-800/50 border border-slate-500 text-xs px-2 py-1 rounded-lg text-white font-medium w-36" onchange="changeCity()">
-              <option value="visakhapatnam">Visakhapatnam (162)</option>
-              <option value="goa">Goa (134)</option>
-              <option value="kochi">Kochi (178)</option>
-              <option value="chennai">Chennai (162)</option>
-              <option value="hyderabad">Hyderabad (189)</option>
-            </select>
+            <div class="flex items-center gap-2">
+              <select id="citySelect" class="bg-slate-800/50 border border-slate-500 text-xs px-2 py-1 rounded-lg text-white font-medium w-36" onchange="changeCity()">
+                <option value="visakhapatnam">Visakhapatnam (162)</option>
+                <option value="goa">Goa (134)</option>
+                <option value="kochi">Kochi (178)</option>
+                <option value="chennai">Chennai (162)</option>
+                <option value="hyderabad">Hyderabad (189)</option>
+                <option value="virudhunagar">Virudhunagar (254)</option>
+                <option value="amaravati">Amaravati (145)</option>
+                <option value="vijayawada">Vijayawada (168)</option>
+                <option value="guntur">Guntur (156)</option>
+                <option value="nellore">Nellore (182)</option>
+                <option value="kurnool">Kurnool (175)</option>
+                <option value="bangalore">Bangalore (142)</option>
+                <option value="mumbai">Mumbai (160)</option>
+                <option value="delhi">Delhi (275)</option>
+                <option value="kolkata">Kolkata (158)</option>
+                <option value="pune">Pune (152)</option>
+                <option value="ahmedabad">Ahmedabad (165)</option>
+                <option value="surat">Surat (148)</option>
+                <option value="jaipur">Jaipur (172)</option>
+                <option value="lucknow">Lucknow (200)</option>
+                <option value="nagpur">Nagpur (142)</option>
+                <option value="indore">Indore (155)</option>
+                <option value="thane">Thane (146)</option>
+                <option value="bhopal">Bhopal (149)</option>
+                <option value="coimbatore">Coimbatore (143)</option>
+                <option value="thrissur">Thrissur (135)</option>
+                <option value="malappuram">Malappuram (141)</option>
+                <option value="kollam">Kollam (139)</option>
+                <option value="alappuzha">Alappuzha (136)</option>
+              </select>
+              <button onclick="openCitySearch()" class="bg-slate-700/50 border border-slate-500 text-white px-2 py-1 rounded-lg hover:bg-slate-600/50 transition-all" title="Search Cities">
+                <i data-lucide="search" class="w-3 h-3"></i>
+              </button>
+            </div>
           </div>
         </div>
         <div class="text-center mt-2">
           <div class="text-4xl font-black text-orange-400 glow-orange-subtle mb-3 font-orbitron transition-all duration-500" id="currentAQI">162</div>
-          <div class="grid grid-cols-2 gap-3 text-xs mb-4">
+          <!-- AQI Status Badge -->
+          <div class="inline-block px-3 py-1 rounded-full text-xs font-bold mb-2 transition-all duration-500" id="aqiStatusBadge">
+            MODERATE
+          </div>
+          <div class="grid grid-cols-2 gap-3 text-xs mb-4 text-center">
+
             <div class="text-center">
               <div class="font-semibold text-orange-300 text-xs mb-1">PM<sub>2.5</sub></div>
               <div class="text-lg font-black text-orange-400 transition-all duration-500" id="pm25Value">58μg</div>
@@ -106,9 +204,9 @@
       </div>
 
       <!-- Live Hotspots - DYNAMIC ANIMATION -->
-      <div class="glass rounded-2xl p-5 h-[47%] animate-fadeInUp animation-delay-200 relative">
+      <div class="glass rounded-2xl p-5 h-[47%] animate-fadeInUp animation-delay-200 relative" id="hotspotSection">
         <div class="flex items-start gap-3 mb-4">
-          <div class="w-10 h-10 bg-gradient-to-br from-red-400 to-orange-400 rounded-xl flex items-center justify-center glow-orange-subtle shrink-0 mt-1">
+          <div class="w-10 h-10 bg-gradient-to-br from-red-400 to-orange-400 rounded-xl flex items-center justify-center glow-orange-subtle shrink-0 mt-1" id="hotspotIcon">
             <i data-lucide="map-pin-off" class="w-5 h-5"></i>
           </div>
           <h4 class="text-lg font-orbitron font-bold">Live Hotspots</h4>
@@ -116,8 +214,9 @@
         <div class="absolute inset-0 heatmap-severe" id="hotspotHeatmap"></div>
         <div class="relative z-10 h-full flex flex-col justify-end">
           <div class="h-4/5 bg-gradient-to-t from-slate-900/70 rounded-xl mb-2"></div>
-          <div class="bg-gradient-to-r from-red-500/80 to-orange-500/80 text-white px-3 py-1.5 rounded-xl text-xs font-bold font-orbitron text-shadow transition-all duration-500">
-            Central Market <span id="hotspotAQI">178</span>
+          <div class="px-3 py-1.5 rounded-xl text-xs font-bold font-orbitron text-shadow transition-all duration-500" id="hotspotBadge">
+           <span id="hotspotName">Central Market</span>
+           <span id="hotspotAQI">178</span>
           </div>
         </div>
       </div>
@@ -216,13 +315,93 @@
         </div>
         <div class="grid grid-cols-2 gap-3 h-32 mb-4">
           <div class="relative rounded-xl overflow-hidden border border-orange-400/40 glow-orange-subtle h-full map-transition" id="beforeMap">
-            <div class="absolute inset-0 heatmap-severe bg-red-400/20"></div>
+            <div class="absolute inset-0">
+          <svg viewBox="0 0 100 100" class="w-full h-full">
+
+            <!-- Roads -->
+            <line x1="10" y1="20" x2="90" y2="20" stroke="#64748b" stroke-width="1"/>
+            <line x1="20" y1="10" x2="20" y2="90" stroke="#64748b" stroke-width="1"/>
+            <line x1="70" y1="10" x2="70" y2="90" stroke="#64748b" stroke-width="1"/>
+
+            <!-- Industrial Zone -->
+            <rect x="60" y="60" width="25" height="25" rx="3"
+                  fill="rgba(239,68,68,0.6)">
+              <title>Industrial Area</title>
+            </rect>
+
+            <!-- Residential -->
+            <rect x="10" y="40" width="25" height="25" rx="3"
+                  fill="rgba(251,146,60,0.6)">
+              <title>Residential Zone</title>
+            </rect>
+
+            <!-- Green zone -->
+            <rect x="35" y="35" width="20" height="20" rx="3"
+                  fill="rgba(34,197,94,0.6)">
+              <title>Park</title>
+            </rect>
+
+            <!-- Hotspot pulse -->
+            <circle cx="70" cy="30" r="4" fill="red">
+              <animate attributeName="r" values="3;6;3" dur="1.5s" repeatCount="indefinite"/>
+              <animate attributeName="opacity" values="1;0.3;1" dur="1.5s" repeatCount="indefinite"/>
+            </circle>
+
+          </svg>
+        </div>
+
             <div class="absolute top-1 right-1 bg-red-500/90 text-white px-2 py-0.5 rounded text-xs font-bold font-orbitron transition-all duration-500" id="beforeAQI">162</div>
           </div>
           <div class="relative rounded-xl overflow-hidden border border-emerald-400/40 glow-neon-green h-full map-transition" id="afterMap">
-            <div class="absolute inset-0 bg-gradient-to-br from-emerald-400/20 to-transparent opacity-80" id="afterMapEffect"></div>
-            <div class="absolute top-1 right-1 bg-emerald-500/90 text-white px-2 py-0.5 rounded text-xs font-bold font-orbitron transition-all duration-500" id="afterAQI">148</div>
-          </div>
+  <svg viewBox="0 0 100 100" class="w-full h-full">
+
+    <!-- Roads -->
+    <line x1="10" y1="20" x2="90" y2="20" stroke="#34d399" stroke-width="1"/>
+    <line x1="20" y1="10" x2="20" y2="90" stroke="#34d399" stroke-width="1"/>
+    <line x1="70" y1="10" x2="70" y2="90" stroke="#34d399" stroke-width="1"/>
+
+    <!-- Green zones -->
+    <rect x="8" y="35" width="30" height="30" rx="4" fill="rgba(34,197,94,0.45)"/>
+    <rect x="45" y="15" width="20" height="20" rx="4" fill="rgba(34,197,94,0.55)"/>
+    <rect x="60" y="60" width="25" height="25" rx="4" fill="rgba(34,197,94,0.6)"/>
+
+    <!-- Trees -->
+    <circle cx="18" cy="50" r="2" fill="#22c55e"/>
+    <circle cx="24" cy="55" r="2" fill="#22c55e"/>
+    <circle cx="55" cy="25" r="2" fill="#22c55e"/>
+    <circle cx="65" cy="70" r="2" fill="#22c55e"/>
+
+    <!-- Clean airflow -->
+    <path d="M10 80 Q40 70 80 60"
+          stroke="rgba(34,197,94,0.6)"
+          stroke-width="2"
+          fill="none">
+      <animate attributeName="stroke-dashoffset"
+               from="40" to="0"
+               dur="3s"
+               repeatCount="indefinite"/>
+    </path>
+
+    <!-- Traffic movement -->
+    <circle cx="20" cy="20" r="2" fill="#86efac">
+      <animateMotion dur="4s" repeatCount="indefinite"
+        path="M0 0 L60 0"/>
+    </circle>
+
+    <!-- Success pulse -->
+    <circle cx="50" cy="50" r="10" stroke="rgba(34,197,94,0.5)" fill="none">
+      <animate attributeName="r" values="8;18;8" dur="2s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.8;0.1;0.8" dur="2s" repeatCount="indefinite"/>
+    </circle>
+
+  </svg>
+
+  <!-- AQI badge -->
+  <div class="absolute top-1 right-1 bg-emerald-500/90 text-white px-2 py-0.5 rounded text-xs font-bold font-orbitron transition-all duration-500" id="afterAQI">
+    162
+  </div>
+
+</div>
         </div>
         <div class="text-center text-sm">
           <div class="text-3xl font-black text-emerald-400 mb-1 glow-neon-green font-orbitron transition-all duration-500" id="totalImpact">↓14 pts</div>
@@ -254,20 +433,230 @@
     </div>
   </div>
 
+<!-- City Search Modal -->
+<div id="citySearchModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden">
+  <div class="flex items-center justify-center min-h-screen p-4">
+    <div class="glass rounded-2xl p-6 w-full max-w-md">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-orbitron font-bold text-white">Search Cities</h3>
+        <button onclick="closeCitySearch()" class="text-slate-400 hover:text-white transition-colors">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="relative mb-4">
+        <input 
+          type="text" 
+          id="citySearchInput" 
+          placeholder="Type city name..." 
+          class="w-full bg-slate-800/50 border border-slate-500 text-white px-4 py-2 rounded-lg focus:outline-none focus:border-emerald-400 transition-all"
+          oninput="filterCities()"
+        >
+        <i data-lucide="search" class="absolute right-3 top-2.5 w-4 h-4 text-slate-400"></i>
+      </div>
+      <div id="citySearchResults" class="max-h-60 overflow-y-auto space-y-2">
+        <!-- Search results will appear here -->
+      </div>
+    </div>
+  </div>
+</div>
+
+  
   <script>
     lucide.createIcons();
 
-    // 🔥 YOUR ANDHRA PRADESH DATASET INTEGRATED
+    // 🔥 LIVE DATA INTEGRATION: poll backend /api/live and update UI
+    // Backend base URL (configurable). When serving frontend and backend on different ports
+    // set window.BACKEND_URL before loading this page or change the default below.
+    const BACKEND_URL = window.BACKEND_URL || 'http://127.0.0.1:8000';
+
+    // City->state mapping (used to choose which dataset file to query)
+    const CITY_TO_STATE = {
+      visakhapatnam: 'andhra',
+      goa: 'goa',
+      kochi: 'kerala',
+      chennai: 'tamil_nadu',
+      hyderabad: 'andhra',
+      virudhunagar: 'andhra',
+      amaravati: 'andhra',
+      vijayawada: 'andhra',
+      guntur: 'andhra',
+      nellore: 'andhra',
+      kurnool: 'andhra',
+      bangalore: 'karnataka',
+      mumbai: 'maharashtra',
+      delhi: 'uttar_pradesh',
+      kolkata: 'west_bengal',
+      pune: 'maharashtra',
+      ahmedabad: 'gujarat',
+      surat: 'gujarat',
+      jaipur: 'rajasthan',
+      lucknow: 'uttar_pradesh',
+      nagpur: 'maharashtra',
+      indore: 'madhya_pradesh',
+      thane: 'maharashtra',
+      bhopal: 'madhya_pradesh',
+      coimbatore: 'tamil_nadu',
+      thrissur: 'kerala',
+      malappuram: 'kerala',
+      kollam: 'kerala',
+      alappuzha: 'kerala'
+    };
+
+    async function fetchLiveFor(cityKey) {
+      // cityKey is the option value; attempt to read the display name and state mapping
+      const option = document.querySelector(`#citySelect option[value="${cityKey}"]`);
+      const cityName = option ? option.dataset.cityName || option.textContent.split(' (')[0] : cityKey;
+      const state = CITY_TO_STATE[cityKey] || option?.dataset.state || 'andhra';
+
+      try {
+  const res = await fetch(`${BACKEND_URL}/api/live?state=${encodeURIComponent(state)}&city=${encodeURIComponent(cityName)}`);
+        if (!res.ok) throw new Error('no data');
+        const j = await res.json();
+        const rec = j.record || {};
+
+        // Normalize possible column names
+        const aqi = rec['AQI'] ?? rec['Aqi'] ?? rec['aqi'] ?? rec['Air Quality Index'] ?? rec['AQI Value'];
+        const pm25 = rec['PM2.5'] ?? rec['PM2_5'] ?? rec['PM25'] ?? rec['PM2_5(ug/m3)'];
+        const no2 = rec['NO2'] ?? rec['NO_2'] ?? rec['NO2(ppb)'] ?? rec['NO2'];
+
+        // If values exist, update the UI state variables and redraw
+        if (aqi !== undefined && aqi !== null) {
+          currentAQI = Number(aqi) || currentAQI;
+          currentCityData = { aqi: currentAQI, pm25: Number(pm25) || currentCityData.pm25, no2: Number(no2) || currentCityData.no2, name: cityName };
+          console.log(` Live data updated: ${cityName} AQI=${currentAQI}, PM2.5=${currentCityData.pm25}, NO2=${currentCityData.no2}`);
+          updateDisplay();
+        } else {
+          console.log(` No live data available for ${cityName}, using fallback`);
+        }
+      } catch (e) {
+        // network/error — keep using fallback dataset
+      }
+    }
+
+    // Poll live data every 30 seconds
+    setInterval(() => {
+      const key = document.getElementById('citySelect')?.value || 'visakhapatnam';
+      fetchLiveFor(key);
+    }, 30000);
+
+
+    // --- Populate city select using backend /api/cities so we can add many real places ---
+    async function populateCityOptions() {
+      const states = ['andhra','goa','kerala','tamil_nadu','maharashtra','karnataka','west_bengal','uttar_pradesh'];
+      const select = document.getElementById('citySelect');
+      const existing = new Set(Array.from(select.options).map(o => o.textContent.split(' (')[0]));
+
+      // 🔄 RESTORE SAVED CITY SELECTION
+      const savedCity = localStorage.getItem('selectedCity');
+      
+      // We'll fetch a compact summary per state (one request) to avoid many small calls.
+      for (const s of states) {
+        try {
+          const r = await fetch(`${BACKEND_URL}/api/cities_summary?state=${encodeURIComponent(s)}&limit=0`);
+          if (!r.ok) continue;
+          const j = await r.json();
+          const cities = j.cities || [];
+
+          for (const entry of cities) {
+            const c = entry.name;
+            if (existing.has(c)) continue;
+            existing.add(c);
+            const val = c.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+            const opt = document.createElement('option');
+            opt.value = val;
+            const aqiLabel = (entry.aqi !== null && entry.aqi !== undefined) ? Math.round(Number(entry.aqi)) : '–';
+            opt.textContent = `${c} (${aqiLabel})`;
+            opt.dataset.state = s;
+            opt.dataset.cityName = c;
+            select.appendChild(opt);
+            CITY_TO_STATE[val] = s;
+          }
+        } catch (e) {
+          // ignore failures per-state
+        }
+      }
+
+      // 🔄 RESTORE SAVED CITY OR SELECT FIRST REAL CITY
+      if (savedCity && Array.from(select.options).some(o => o.value === savedCity)) {
+        select.value = savedCity;
+        console.log(`✅ Restored saved city: ${savedCity}`);
+        
+        // 🏷️ UPDATE CITY NAME DISPLAY IMMEDIATELY
+        const option = document.querySelector(`#citySelect option[value="${savedCity}"]`);
+        const cityName = option ? option.dataset.cityName || option.textContent.split(' (')[0] : savedCity;
+        document.getElementById('cityName').textContent = cityName;
+        console.log(`🏷️ Updated city name to: ${cityName}`);
+      } else {
+        // Select first real populated option if the current default option is the placeholder
+        const current = document.getElementById('citySelect').value;
+        if (!current || current === 'visakhapatnam') {
+          const firstReal = Array.from(select.options).find(o => o.dataset && o.dataset.cityName);
+          if (firstReal) {
+            select.value = firstReal.value;
+            
+            // 🏷️ UPDATE CITY NAME FOR FIRST REAL CITY
+            const cityName = firstReal.dataset.cityName || firstReal.textContent.split(' (')[0];
+            document.getElementById('cityName').textContent = cityName;
+            console.log(`🏷️ Set city name to first real city: ${cityName}`);
+          }
+        }
+      }
+
+      // After populating, fetch live for the currently selected city
+      const key = document.getElementById('citySelect')?.value || 'visakhapatnam';
+      
+      // Don't set initial values from dropdown - let live data take priority
+      // Just set the city name and let fetchLiveFor() handle the rest
+      const option = document.querySelector(`#citySelect option[value="${key}"]`);
+      if (option) {
+        const cityName = option.dataset.cityName || option.textContent.split(' (')[0];
+        document.getElementById('cityName').textContent = cityName;
+        console.log(`🏷️ Set city name to: ${cityName}, waiting for live data...`);
+      }
+      
+      // Fetch live data immediately (this will set all values)
+      fetchLiveFor(key);
+    }
+
+    // populate asynchronously on load
+    setTimeout(populateCityOptions, 300);
+
+    // YOUR ANDHRA PRADESH DATASET INTEGRATED
     const dataset = {
       visakhapatnam: { aqi: 162, pm25: 58, no2: 28, name: "Visakhapatnam" },
       goa: { aqi: 134, pm25: 45, no2: 22, name: "Goa" },
       kochi: { aqi: 178, pm25: 62, no2: 35, name: "Kochi" },
       chennai: { aqi: 162, pm25: 58, no2: 28, name: "Chennai" },
-      hyderabad: { aqi: 189, pm25: 72, no2: 42, name: "Hyderabad" }
+      hyderabad: { aqi: 189, pm25: 72, no2: 42, name: "Hyderabad" },
+      virudhunagar: { aqi: 254, pm25: 85, no2: 48, name: "Virudhunagar" },
+      amaravati: { aqi: 145, pm25: 52, no2: 32, name: "Amaravati" },
+      vijayawada: { aqi: 168, pm25: 61, no2: 29, name: "Vijayawada" },
+      guntur: { aqi: 156, pm25: 55, no2: 26, name: "Guntur" },
+      nellore: { aqi: 182, pm25: 64, no2: 37, name: "Nellore" },
+      kurnool: { aqi: 175, pm25: 59, no2: 33, name: "Kurnool" },
+      bangalore: { aqi: 142, pm25: 48, no2: 25, name: "Bangalore" },
+      mumbai: { aqi: 160, pm25: 144.53, no2: 64.24, name: "Mumbai" },
+      delhi: { aqi: 275, pm25: 247.93, no2: 110.19, name: "Delhi" },
+      kolkata: { aqi: 158, pm25: 56, no2: 27, name: "Kolkata" },
+      pune: { aqi: 152, pm25: 54, no2: 24, name: "Pune" },
+      ahmedabad: { aqi: 165, pm25: 60, no2: 32, name: "Ahmedabad" },
+      surat: { aqi: 148, pm25: 50, no2: 23, name: "Surat" },
+      jaipur: { aqi: 172, pm25: 63, no2: 35, name: "Jaipur" },
+      lucknow: { aqi: 200, pm25: 180.45, no2: 80.2, name: "Lucknow" },
+      nagpur: { aqi: 142, pm25: 128.21, no2: 56.98, name: "Nagpur" },
+      indore: { aqi: 155, pm25: 55, no2: 26, name: "Indore" },
+      thane: { aqi: 146, pm25: 131.44, no2: 58.42, name: "Thane" },
+      bhopal: { aqi: 149, pm25: 51, no2: 24, name: "Bhopal" },
+      coimbatore: { aqi: 143, pm25: 49, no2: 23, name: "Coimbatore" },
+      thrissur: { aqi: 135, pm25: 44, no2: 21, name: "Thrissur" },
+      malappuram: { aqi: 141, pm25: 47, no2: 22, name: "Malappuram" },
+      kollam: { aqi: 139, pm25: 46, no2: 21, name: "Kollam" },
+      alappuzha: { aqi: 136, pm25: 45, no2: 20, name: "Alappuzha" }
     };
     
     let currentCityData = dataset.visakhapatnam;
     let currentAQI = 162;
+    let displayedAQI = currentAQI; // SINGLE SOURCE OF TRUTH
     let activePolicies = new Set();
     const policyImpacts = [-14, -9, -5, -8, -6];
 
@@ -276,12 +665,70 @@
       item.addEventListener('click', () => togglePolicy(index));
     });
 
-    function changeCity() {
+    // 🔄 ADD EVENT LISTENER FOR DROPDOWN CHANGE
+    document.getElementById('citySelect').addEventListener('change', function() {
+      const cityKey = this.value;
+      localStorage.setItem('selectedCity', cityKey);
+      console.log(`💾 City selection changed to: ${cityKey}`);
+    });
+
+    async function changeCity() {
       const cityKey = document.getElementById('citySelect').value;
-      currentCityData = dataset[cityKey];
-      currentAQI = currentCityData.aqi;
+      
+      // 💾 SAVE SELECTION TO LOCALSTORAGE
+      localStorage.setItem('selectedCity', cityKey);
+      console.log(`💾 Saved city selection: ${cityKey}`);
+      
+      // Show loading state
+      document.getElementById('cityName').textContent = 'Loading...';
+      
+      try {
+        // Get the actual city name from the option
+        const option = document.querySelector(`#citySelect option[value="${cityKey}"]`);
+        const cityName = option ? option.dataset.cityName || option.textContent.split(' (')[0] : cityKey;
+        
+        // Always fetch live data - don't use dropdown AQI at all
+        console.log(`🔄 Fetching live data for ${cityName}...`);
+        const response = await fetch(`${BACKEND_URL}/api/live?state=${CITY_TO_STATE[cityKey]}&city=${cityName}`);
+        const data = await response.json();
+        
+        if (data.record) {
+          // Update with real data
+          currentCityData = {
+            aqi: data.record.AQI,
+            pm25: data.record['PM2.5'],
+            no2: data.record.NO2,
+            name: cityName
+          };
+          currentAQI = currentCityData.aqi;
+          console.log(`✅ Live data received: ${cityName} AQI=${currentAQI}`);
+        } else {
+          // Fallback to dataset if API fails
+          currentCityData = dataset[cityKey] || { aqi: 150, pm25: 60, no2: 30, name: cityName };
+          currentAQI = currentCityData.aqi;
+          console.log(`⚠️ Using fallback data for ${cityName}`);
+        }
+      } catch (error) {
+        console.error('Error fetching city data:', error);
+        // Fallback to dataset
+        currentCityData = dataset[cityKey] || { aqi: 150, pm25: 60, no2: 30, name: cityName };
+        currentAQI = currentCityData.aqi;
+        console.log(`⚠️ Using fallback data for ${cityName}`);
+      }
+
+      // ✅ RESET POLICY STATE
+      activePolicies.clear();
+      document.querySelectorAll('.policy-item')
+        .forEach(item => item.classList.remove('policy-active'));
+
+      // ✅ RESET ALERT STATE
+      aqiHistory = [currentAQI];
+      lastAQI = currentAQI;
+
+      // ✅ UPDATE CITY NAME DISPLAY
       document.getElementById('cityName').textContent = currentCityData.name;
-      updateDisplay();
+
+      updateDisplay(); // this will now correctly trigger alerts again
     }
 
     function togglePolicy(index) {
@@ -294,44 +741,209 @@
         item.classList.add('policy-active');
       }
       updateDisplay();
+      runDisasterDetection(); // Trigger disaster warning check
     }
 
     function updateDisplay() {
       const totalImpact = Array.from(activePolicies).reduce((sum, index) => sum + policyImpacts[index], 0);
-      const newAQI = Math.max(50, currentAQI + totalImpact);
-      
+      displayedAQI = Math.max(50, currentAQI + totalImpact);
+
+      const hotspotNames = {
+      visakhapatnam: "Central Market",
+      goa: "Baga Beach Road",
+      kochi: "Marine Drive",
+      chennai: "T Nagar Junction",
+      hyderabad: "Charminar Area",
+      virudhunagar: "Industrial Zone",
+      amaravati: "City Center",
+      vijayawada: "Traffic Junction",
+      guntur: "Market Area",
+      nellore: "Highway Zone",
+      kurnool: "Residential Area"
+    };
+
+document.getElementById("hotspotName").textContent =
+  hotspotNames[document.getElementById("citySelect").value];
+
       // 🎯 UPDATE ALL 9 DISPLAYS
-      document.getElementById('currentAQI').textContent = newAQI;
-      document.getElementById('pm25Value').textContent = `${Math.max(20, currentCityData.pm25 + totalImpact/3)}μg`;
-      document.getElementById('no2Value').textContent = `${Math.max(10, currentCityData.no2 + totalImpact/4)}ppb`;
+      document.getElementById('currentAQI').textContent = displayedAQI;
+
+      // 🎨 AQI COLOR CODING BASED ON THRESHOLDS
+      const aqiColor = getAQIColor(displayedAQI);
       
+      // 🏷️ UPDATE AQI STATUS BADGE
+      const statusBadge = document.getElementById('aqiStatusBadge');
+      statusBadge.textContent = aqiColor.label;
+      statusBadge.className = `inline-block px-3 py-1 rounded-full text-xs font-bold mb-2 transition-all duration-500 ${aqiColor.bg} ${aqiColor.textColor} ${aqiColor.border}`;
+
+      // 🎨 UPDATE AQI NUMBER COLOR
+      const aqiElement = document.getElementById('currentAQI');
+      aqiElement.className = aqiElement.className.replace(/text-\w+-\d+|glow-\w+-\d+/g, '');
+      aqiElement.classList.add(aqiColor.textColor, aqiColor.glow);
+
+      // 🎨 UPDATE AQI ICON COLOR IN CITY SELECTION SECTION
+      const aqiIcon = document.getElementById('aqiIcon');
+      aqiIcon.className = aqiIcon.className.replace(/bg-gradient-to-br|from-\w+-\d+|to-\w+-\d+|glow-\w+-\d+/g, '');
+      aqiIcon.classList.add('bg-gradient-to-br', ...getAQIGradient(displayedAQI).split(' '), aqiColor.glow);
+
+      // 🎨 UPDATE HOTSPOT SECTION COLORS
+      const hotspotAQI = Math.max(80, currentAQI + totalImpact);
+      const hotspotColor = getAQIColor(hotspotAQI);
+      
+      // Update hotspot AQI display with color
+      const hotspotAQIElement = document.getElementById('hotspotAQI');
+      hotspotAQIElement.textContent = Math.round(hotspotAQI);
+      hotspotAQIElement.className = hotspotAQIElement.className.replace(/text-\w+-\d+/g, '');
+      hotspotAQIElement.classList.add(hotspotColor.textColor, 'font-black');
+      
+      // Update hotspot section border - ADD border class without removing base classes
+      const hotspotSection = document.getElementById('hotspotSection');
+      if (hotspotSection) {
+        hotspotSection.className = hotspotSection.className.replace(/border-\w+-\d+\/\d+/g, '');
+        hotspotSection.classList.add(hotspotColor.border);
+      }
+
+      // Update hotspot icon colors
+      const hotspotIcon = document.getElementById('hotspotIcon');
+      hotspotIcon.className = hotspotIcon.className.replace(/bg-gradient-to-br|from-\w+-\d+|to-\w+-\d+/g, '');
+      hotspotIcon.classList.add('bg-gradient-to-br', ...getAQIGradient(hotspotAQI).split(' '));
+      hotspotIcon.classList.add(`glow-${hotspotColor.glow.split('-')[1]}`);
+
+      // Update hotspot badge colors
+      const hotspotBadge = document.getElementById('hotspotBadge');
+      if (hotspotBadge) {
+        hotspotBadge.className = hotspotBadge.className.replace(/bg-\w+-\d+\/\d+|text-\w+-\d+|border-\w+-\d+\/\d+/g, '');
+        hotspotBadge.classList.add(hotspotColor.bg, hotspotColor.textColor, hotspotColor.border);
+      }
+
+      // 🎨 UPDATE AQI VALUE BOX BORDER COLOR - ADD border class without removing base classes
+      const aqiOverview = document.getElementById('aqiOverview');
+      if (aqiOverview) {
+        aqiOverview.className = aqiOverview.className.replace(/border-\w+-\d+\/\d+/g, '');
+        aqiOverview.classList.add(aqiColor.border);
+      }
+
+      document.getElementById('pm25Value').textContent =
+        `${Math.round(Math.max(20, currentCityData.pm25 + totalImpact / 3))} μg`;
+
+      document.getElementById('no2Value').textContent =
+        `${Math.round(Math.max(10, currentCityData.no2 + totalImpact / 4))} ppb`;
+
       document.getElementById('beforeAQI').textContent = currentAQI;
-      document.getElementById('afterAQI').textContent = newAQI;
+      document.getElementById('afterAQI').textContent = displayedAQI;
+
+      // 
+      const afterAQIBadge = document.getElementById('afterAQI');
+      afterAQIBadge.className = afterAQIBadge.className.replace(/bg-\w+-\d+\/\d+/g, '');
+      afterAQIBadge.classList.add(aqiColor.bg.replace('/20', '/90'), 'text-white', 'px-2', 'py-0.5', 'rounded', 'text-xs', 'font-bold', 'font-orbitron', 'transition-all', 'duration-500');
+
       document.getElementById('totalImpact').innerHTML = `↓${Math.abs(totalImpact)} pts`;
       
-      document.getElementById('resultsAQI').textContent = `${currentAQI} → ${newAQI}`;
+      document.getElementById('resultsAQI').textContent =`${currentAQI} → ${displayedAQI}`;
+
       document.getElementById('resultsPoints').textContent = `–${Math.abs(totalImpact)} Points`;
       document.getElementById('resultsCoverage').innerHTML = `<i data-lucide="arrow-down-circle" class="w-4 h-4 inline mr-1"></i>${Math.abs(totalImpact * 2)}% Smaller Hotspots`;
       
-      document.getElementById('hotspotAQI').textContent = Math.max(150, 178 + totalImpact);
-      
-      // 🔥 DYNAMIC ANIMATIONS
+     const hotspotBase = currentAQI + 12; // hotspot slightly worse than city
+
+      // 
       updateAnimations(totalImpact);
       updateChart(totalImpact);
+    }
+
+    // 
+    function getAQIGradient(aqi) {
+      if (aqi >= 301) {
+        return 'from-red-600 to-red-700';
+      } else if (aqi >= 201) {
+        return 'from-purple-600 to-purple-700';
+      } else if (aqi >= 151) {
+        return 'from-red-500 to-red-600';
+      } else if (aqi >= 101) {
+        return 'from-orange-400 to-orange-500';
+      } else if (aqi >= 51) {
+        return 'from-yellow-400 to-yellow-500';
+      } else {
+        return 'from-green-400 to-green-500';
+      }
+    }
+
+    // 
+    function getAQIColor(aqi) {
+      if (aqi >= 301) {
+        return {
+          textColor: 'text-red-600',
+          glow: 'glow-red-600',
+          bg: 'bg-red-600/20',
+          border: 'border-red-600/40',
+          label: 'HAZARDOUS'
+        };
+      } else if (aqi >= 201) {
+        return {
+          textColor: 'text-purple-600',
+          glow: 'glow-purple-600',
+          bg: 'bg-purple-600/20',
+          border: 'border-purple-600/40',
+          label: 'VERY UNHEALTHY'
+        };
+      } else if (aqi >= 151) {
+        return {
+          textColor: 'text-red-500',
+          glow: 'glow-red-500',
+          bg: 'bg-red-500/20',
+          border: 'border-red-500/40',
+          label: 'UNHEALTHY'
+        };
+      } else if (aqi >= 101) {
+        return {
+          textColor: 'text-orange-400',
+          glow: 'glow-orange-400',
+          bg: 'bg-orange-400/20',
+          border: 'border-orange-400/40',
+          label: 'MODERATE'
+        };
+      } else if (aqi >= 51) {
+        return {
+          textColor: 'text-yellow-400',
+          glow: 'glow-yellow-400',
+          bg: 'bg-yellow-400/20',
+          border: 'border-yellow-400/40',
+          label: 'SATISFACTORY'
+        };
+      } else {
+        return {
+          textColor: 'text-green-400',
+          glow: 'glow-green-400',
+          bg: 'bg-green-400/20',
+          border: 'border-green-400/40',
+          label: 'GOOD'
+        };
+      }
     }
 
     function updateAnimations(totalImpact) {
       // Hotspot animation
       const hotspotEl = document.getElementById('hotspotHeatmap');
-      const newHotspotAQI = Math.max(150, 178 + totalImpact);
+      const newHotspotAQI = Math.max(80, currentAQI + totalImpact);
       hotspotEl.className = newHotspotAQI > 170 ? 'absolute inset-0 heatmap-severe' : 'absolute inset-0 heatmap-moderate';
       
       // Map scaling
       const beforeMap = document.getElementById('beforeMap');
       const afterMap = document.getElementById('afterMap');
-      beforeMap.style.transform = 'scale(1)';
-      afterMap.style.transform = totalImpact < -10 ? 'scale(1.15)' : 'scale(1)';
-      
+      const unsafe = displayedAQI >= 150;
+
+// BEFORE = danger
+beforeMap.style.transform = unsafe ? 'scale(1.12)' : 'scale(1)';
+beforeMap.style.boxShadow = unsafe
+  ? '0 0 25px rgba(239,68,68,0.6)'
+  : 'none';
+
+// AFTER = safe
+afterMap.style.transform = !unsafe ? 'scale(1.12)' : 'scale(1)';
+afterMap.style.boxShadow = !unsafe
+  ? '0 0 25px rgba(34,197,94,0.6)'
+  : 'none';
+
       // Coverage impact
       document.getElementById('coverageImpact').textContent = `${Math.abs(totalImpact * 2)}% ↓ Coverage`;
       
@@ -339,11 +951,74 @@
       const aqiEl = document.getElementById('currentAQI');
       aqiEl.className = newHotspotAQI > 170 ? 'text-4xl font-black text-orange-400 glow-orange-subtle mb-3 font-orbitron transition-all duration-500' : 
                                       'text-4xl font-black text-emerald-400 glow-neon-green mb-3 font-orbitron transition-all duration-500';
+
+        // Industrial zone response to AQI
+  const industrialZones = document.querySelectorAll(".industrial-zone");
+
+  industrialZones.forEach(zone => {
+    zone.style.fill =
+      displayedAQI >= 150
+        ? "rgba(239,68,68,0.65)"   // alert
+        : "rgba(34,197,94,0.55)"; // safe
+  });
+
     }
 
     let aqiChart;
+    function initializeChart() {
+      const ctx = document.getElementById('aqiChart')?.getContext('2d');
+      if (ctx && !aqiChart) {
+        aqiChart = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: [' ', '1h', '3h', '6h', '12h'],
+            datasets: [{
+              data: [currentAQI, currentAQI+3, currentAQI+6, currentAQI+8], // Current bad trend (RED)
+              borderColor: '#fb923c',
+              backgroundColor: 'transparent',
+              tension: 0.4,
+              borderWidth: 2.5,
+              pointRadius: 0,
+              fill: false
+            }, {
+              data: [currentAQI, currentAQI-2, currentAQI-4, Math.max(50, currentAQI)], // Policy-improved trend (GREEN)
+              borderColor: '#22c55e',
+              backgroundColor: ctx => {
+                const gradient = ctx.chart.ctx.createLinearGradient(0, 0, 0, 180);
+                gradient.addColorStop(0, 'rgba(34, 197, 94, 0.25)');
+                gradient.addColorStop(1, 'rgba(34, 197, 94, 0)');
+                return gradient;
+              },
+              tension: 0.4,
+              borderWidth: 2.5,
+              pointRadius: 0,
+              fill: true
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: 'rgba(156, 163, 175, 0.4)', font: { size: 10 } } },
+              y: { 
+                min: Math.max(50, currentAQI - 50), 
+                max: currentAQI + 100,
+                grid: { color: 'rgba(156, 163, 175, 0.08)' }, 
+                ticks: { color: 'rgba(156, 163, 175, 0.4)', font: { size: 10 } } 
+              }
+            },
+            animation: { duration: 300 }
+          }
+        });
+      }
+    }
+
     function updateChart(totalImpact) {
-      if (!aqiChart) return;
+      if (!aqiChart) {
+        initializeChart();
+        if (!aqiChart) return;
+      }
       
       // Dynamic forecast: bad trend vs policy-improved trend
       const badTrend = [currentAQI, currentAQI+3, currentAQI+6, currentAQI+8];
@@ -351,61 +1026,436 @@
       
       aqiChart.data.datasets[0].data = badTrend;  // Red (current trend)
       aqiChart.data.datasets[1].data = goodTrend; // Green (with policies)
-      aqiChart.update('none'); // Fast update
+      
+      // Update Y-axis scale based on current AQI
+      aqiChart.options.scales.y.min = Math.max(50, currentAQI - 50);
+      aqiChart.options.scales.y.max = currentAQI + 100;
+      
+      // Force chart update with animation
+      aqiChart.update('active');
     }
-
     function simulateFull() {
-      const totalImpact = Array.from(activePolicies).reduce((sum, i) => sum + policyImpacts[i], 0);
-      const finalAQI = Math.max(50, currentAQI + totalImpact);
-      alert(`✅ SIMULATION COMPLETE!\n\n📍 City: ${currentCityData.name}\n📊 Final AQI: ${finalAQI}\n🎯 Total Impact: ${totalImpact} pts\n✅ Policies Active: ${activePolicies.size}/5\n\n💾 Andhra Pradesh Synthetic Dataset`);
+  // Store current state
+  const totalImpact = Array.from(activePolicies).reduce((sum, i) => sum + policyImpacts[i], 0);
+  const finalAQI = Math.max(50, currentAQI + totalImpact);
+  
+  // Show enhanced modal
+  document.getElementById('simulationModal').classList.remove('hidden');
+  document.getElementById('liveAQI').textContent = currentAQI;
+  document.getElementById('targetAQI').textContent = finalAQI;
+  document.getElementById('activePolicyCount').textContent = activePolicies.size;
+  document.getElementById('coveragePercent').textContent = `${Math.round(totalImpact * 2)}%`;
+  
+  // Start 3D simulation
+  start3DSimulation(currentAQI, finalAQI, totalImpact);
+}
+
+function closeSimulation() {
+  document.getElementById('simulationModal').classList.add('hidden');
+  cancelAnimationFrame(simAnimationId);
+}
+
+    // Initialize chart after DOM is ready
+    setTimeout(initializeChart, 500);
+
+    // CITY SEARCH FUNCTIONS
+    function openCitySearch() {
+      const modal = document.getElementById('citySearchModal');
+      modal.classList.remove('hidden');
+      document.getElementById('citySearchInput').value = '';
+      document.getElementById('citySearchInput').focus();
+      filterCities();
+      lucide.createIcons();
+      
+      // Ensure input is clickable and editable
+      setTimeout(() => {
+        const input = document.getElementById('citySearchInput');
+        input.focus();
+        input.click();
+      }, 100);
     }
 
-    // Initialize DYNAMIC CHART
-    const ctx = document.getElementById('aqiChart')?.getContext('2d');
-    if (ctx) {
-      aqiChart = new Chart(ctx, {
-        type: 'line',
-        data: {
-          labels: [' ', '1h', '3h', '6h', '12h'],
-          datasets: [{
-            data: [162, 165, 168, 170], // Current bad trend (RED)
-            borderColor: '#fb923c',
-            backgroundColor: 'transparent',
-            tension: 0.4,
-            borderWidth: 2.5,
-            pointRadius: 0,
-            fill: false
-          }, {
-            data: [162, 160, 157, 155], // Policy-improved trend (GREEN)
-            borderColor: '#22c55e',
-            backgroundColor: ctx => {
-              const gradient = ctx.chart.ctx.createLinearGradient(0, 0, 0, 180);
-              gradient.addColorStop(0, 'rgba(34, 197, 94, 0.25)');
-              gradient.addColorStop(1, 'rgba(34, 197, 94, 0)');
-              return gradient;
-            },
-            tension: 0.4,
-            borderWidth: 2.5,
-            pointRadius: 0,
-            fill: true
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: {
-            x: { grid: { display: false }, ticks: { color: 'rgba(156, 163, 175, 0.4)', font: { size: 10 } } },
-            y: { 
-              min: 120, max: 200,
-              grid: { color: 'rgba(156, 163, 175, 0.08)' }, 
-              ticks: { color: 'rgba(156, 163, 175, 0.4)', font: { size: 10 } } 
-            }
-          },
-          animation: { duration: 0 }
-        }
+    function closeCitySearch() {
+      document.getElementById('citySearchModal').classList.add('hidden');
+    }
+
+    function filterCities() {
+      const searchTerm = document.getElementById('citySearchInput').value.toLowerCase();
+      const select = document.getElementById('citySelect');
+      const resultsContainer = document.getElementById('citySearchResults');
+      
+      resultsContainer.innerHTML = '';
+      
+      if (searchTerm.length < 2) {
+        resultsContainer.innerHTML = '<div class="text-slate-400 text-sm text-center py-4">Type at least 2 characters to search</div>';
+        return;
+      }
+      
+      const options = Array.from(select.options);
+      const filteredOptions = options.filter(option => {
+        const cityName = option.dataset.cityName || option.textContent.split(' (')[0];
+        return cityName.toLowerCase().includes(searchTerm);
+      });
+      
+      // If no results from dropdown, show message about waiting for city population
+      if (filteredOptions.length === 0 && options.length <= 5) {
+        resultsContainer.innerHTML = '<div class="text-slate-400 text-sm text-center py-4">Loading cities... Please wait a moment</div>';
+        return;
+      }
+      
+      if (filteredOptions.length === 0) {
+        resultsContainer.innerHTML = '<div class="text-slate-400 text-sm text-center py-4">No cities found</div>';
+        return;
+      }
+      
+      filteredOptions.forEach(option => {
+        const cityName = option.dataset.cityName || option.textContent.split(' (')[0];
+        const aqiLabel = option.textContent.split('(')[1]?.replace(')', '') || '–';
+        const div = document.createElement('div');
+        div.className = 'bg-slate-800/50 border border-slate-600 rounded-lg p-3 hover:bg-slate-700/50 cursor-pointer transition-all';
+        div.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="font-medium text-white">${cityName}</div>
+              <div class="text-xs text-slate-400">AQI: ${aqiLabel}</div>
+            </div>
+            <button onclick="selectCity('${option.value}')" class="bg-emerald-500/20 text-emerald-400 px-3 py-1 rounded-lg hover:bg-emerald-500/30 transition-all text-sm">
+              Select
+            </button>
+          </div>
+        `;
+        resultsContainer.appendChild(div);
       });
     }
-  </script>
+
+    function selectCity(cityValue) {
+      document.getElementById('citySelect').value = cityValue;
+      closeCitySearch();
+      changeCity();
+    }
+
+    // Close modal when clicking outside
+    document.getElementById('citySearchModal').addEventListener('click', function(e) {
+      if (e.target === this) {
+        closeCitySearch();
+      }
+    });
+
+    // Close modal with Escape key
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        closeCitySearch();
+      }
+    });
+
+function enableDragAndResize() {
+  const box = document.getElementById("draggableAlert");
+  const handle = document.getElementById("resizeHandle");
+  if (!box || !handle) return;
+
+  let dragging = false;
+  let resizing = false;
+  let startX, startY, startW, startH, startLeft, startTop;
+
+  // ---------- DRAG ----------
+  box.onmousedown = (e) => {
+    if (e.target === handle) return;
+
+    dragging = true;
+    startX = e.clientX;
+    startY = e.clientY;
+
+    const rect = box.getBoundingClientRect();
+    startLeft = rect.left;
+    startTop = rect.top;
+
+    box.style.left = startLeft + "px";
+    box.style.top = startTop + "px";
+    box.style.right = "auto";
+    box.style.bottom = "auto";
+    box.style.cursor = "grabbing";
+  };
+
+  // ---------- RESIZE ----------
+  handle.onmousedown = (e) => {
+    e.stopPropagation();
+    resizing = true;
+
+    startX = e.clientX;
+    startY = e.clientY;
+    startW = box.offsetWidth;
+    startH = box.offsetHeight;
+  };
+
+  document.onmousemove = (e) => {
+    if (dragging) {
+      box.style.left = startLeft + (e.clientX - startX) + "px";
+      box.style.top = startTop + (e.clientY - startY) + "px";
+    }
+
+    if (resizing) {
+      box.style.width = Math.max(220, startW + (e.clientX - startX)) + "px";
+      box.style.height = Math.max(120, startH + (e.clientY - startY)) + "px";
+    }
+  };
+
+  document.onmouseup = () => {
+    dragging = false;
+    resizing = false;
+    box.style.cursor = "grab";
+  };
+}
+
+// Rebind safely
+setTimeout(enableDragAndResize, 300);
+</script>
+
+
+
+</body>
+
+<!-- 🚨 DISASTER EARLY WARNING PANEL (ADDED FEATURE) -->
+<div id="draggableAlert"
+     class="fixed bottom-4 right-4 w-80 glass rounded-2xl p-4 border border-red-500/40 glow-orange-subtle z-50 animate-fadeInUp cursor-move">
+<div id="resizeHandle"
+     class="absolute bottom-1 right-1 w-4 h-4 bg-white/40 rounded cursor-nwse-resize">
+</div>
+
+  <div class="flex items-center gap-3 mb-2">
+    <div id="alertIcon" class="w-10 h-10 rounded-xl flex items-center justify-center bg-red-500/80">
+      🚨
+    </div>
+    <div>
+      <div class="font-orbitron font-bold text-sm">Disaster Early Warning</div>
+      <div id="riskLevel" class="text-xs text-red-300 font-bold">MONITORING</div>
+    </div>
+  </div>
+
+  <div id="alertMessage" class="text-xs text-slate-200 leading-snug">
+    AQI patterns are being monitored continuously.
+  </div>
+
+  <div class="mt-3">
+    <div class="text-[10px] text-slate-400 mb-1">Risk Confidence</div>
+    <div class="w-full bg-slate-700 h-1.5 rounded">
+      <div id="riskConfidence" class="bg-red-400 h-1.5 rounded transition-all" style="width:20%"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ======================================================
+   🚨 AQI-BASED DISASTER EARLY WARNING SYSTEM (ADDED)
+   ====================================================== */
+
+/* Historical AQI buffer */
+let aqiHistory = [currentAQI];
+let lastAQI = currentAQI;
+
+/* Disaster thresholds */
+const DISASTER_RULES = {
+  spikePerHour: 15,      // sudden AQI jump
+  dangerousAQI: 200,     // severe level
+  persistenceHours: 3   // sustained danger
+};
+
+
+/* Core disaster detection logic */
+function runDisasterDetection() {
+
+  // 🚨 ABSOLUTE UNSAFE AIR RULE
+  if (displayedAQI >= 150) {
+  updateDisasterUI(
+    "HIGH",
+    "Air quality is unhealthy. Outdoor exposure is not recommended.",
+    70
+  );
+  return; // ⛔ stop further SAFE logic
+}
+
+
+  const current = Number(document.getElementById('currentAQI').textContent);
+
+  // Track AQI history (max last 5)
+  aqiHistory.push(current);
+  if (aqiHistory.length > 5) aqiHistory.shift();
+
+  const delta = current - lastAQI;
+  lastAQI = current;
+
+  let risk = "LOW";
+  let message = "Air quality stable. No immediate threat.";
+  let confidence = 20;
+
+  // 🚨 Rule 1: Sudden AQI spike
+  if (delta >= DISASTER_RULES.spikePerHour) {
+    risk = "HIGH";
+    message = "Rapid AQI spike detected. Possible fire, gas leak, or industrial incident. Avoid outdoor exposure.";
+    confidence = 85;
+  }
+
+  // 🚨 Rule 2: Sustained dangerous AQI
+  const highCount = aqiHistory.filter(v => v >= DISASTER_RULES.dangerousAQI).length;
+  if (highCount >= DISASTER_RULES.persistenceHours) {
+    risk = "CRITICAL";
+    message = "Severe AQI persisting. High risk of respiratory emergency. Stay indoors. Public alert advised.";
+    confidence = 95;
+  }
+
+  // 🚨 Rule 3: Policy failure signal
+  if (activePolicies.size >= 3 && delta > 5) {
+    risk = "HIGH";
+    message = "AQI rising despite mitigation. External pollution source suspected. Emergency response recommended.";
+    confidence = 90;
+  }
+
+  updateDisasterUI(risk, message, confidence);
+}
+
+/* UI updater */
+function updateDisasterUI(risk, message, confidence) {
+  const levelEl = document.getElementById('riskLevel');
+  const msgEl = document.getElementById('alertMessage');
+  const barEl = document.getElementById('riskConfidence');
+  const iconEl = document.getElementById('alertIcon');
+
+  msgEl.textContent = message;
+  barEl.style.width = confidence + "%";
+
+  if (risk === "LOW") {
+    levelEl.textContent = "SAFE";
+    levelEl.className = "text-xs text-emerald-300 font-bold";
+    iconEl.style.background = "rgba(34,197,94,.8)";
+  }
+  else if (risk === "HIGH") {
+    levelEl.textContent = "WARNING";
+    levelEl.className = "text-xs text-orange-300 font-bold";
+    iconEl.style.background = "rgba(251,146,60,.9)";
+  }
+  else {
+    levelEl.textContent = "EMERGENCY";
+    levelEl.className = "text-xs text-red-400 font-bold";
+    iconEl.style.background = "rgba(239,68,68,.95)";
+  }
+}
+</script>
+
+<script>
+/* ======================================================
+   SIMPLE AIR SAFETY RULE (NO POLICY + HIGH AQI)
+   ====================================================== */
+
+function checkOutdoorSafety() {
+  // 🚨 DISABLED - User doesn't want alert notifications
+  // This function is disabled to prevent alert popups
+  return;
+}
+</script>
+
+<script>
+/* =========================================================
+   ✅ FINAL SAFE OVERRIDE — ALL FEATURES WORK TOGETHER
+   ========================================================= */
+
+const baseUpdateDisplay = updateDisplay;
+
+updateDisplay = function () {
+  baseUpdateDisplay();        // your original logic
+  checkOutdoorSafety();       // top red alert
+  runDisasterDetection();     // bottom-right warning panel
+};
+</script>
+<!-- 🚨 ENHANCED SIMULATION SCRIPT -->
+<script>
+let simCanvas, simCtx, simAnimationId;
+let particles = [], smokeSources = [], cleanAirFlow = [], phase = 0;
+const phases = ['Analyzing...', 'Simulating...', 'Mitigating...', 'Cleaning...', 'Complete!'];
+
+function simulateFull() {
+  const totalImpact = Array.from(activePolicies).reduce((sum, i) => sum + policyImpacts[i], 0);
+  const finalAQI = Math.max(50, currentAQI + totalImpact);
+  
+  document.getElementById('simulationModal').classList.remove('hidden');
+  document.getElementById('liveAQI').textContent = currentAQI;
+  document.getElementById('targetAQI').textContent = finalAQI;
+  document.getElementById('activePolicyCount').textContent = activePolicies.size;
+  document.getElementById('coveragePercent').textContent = `${Math.round(totalImpact * 2)}%`;
+  
+  start3DSimulation(currentAQI, finalAQI, totalImpact);
+}
+
+function closeSimulation() {
+  document.getElementById('simulationModal').classList.add('hidden');
+  if(simAnimationId) cancelAnimationFrame(simAnimationId);
+}
+
+function start3DSimulation(startAQI, targetAQI, impact) {
+  simCanvas = document.getElementById('simCanvas');
+  simCtx = simCanvas.getContext('2d');
+  simCanvas.width = window.innerWidth;
+  simCanvas.height = window.innerHeight;
+  
+  particles = []; smokeSources = []; cleanAirFlow = []; phase = 0;
+  
+  for(let i = 0; i < 8; i++) {
+    smokeSources.push({
+      x: 200 + i * 180 + Math.random() * 100,
+      y: simCanvas.height - 150,
+      size: 3 + Math.random() * 4,
+      smokeDensity: startAQI / 100
+    });
+  }
+  simulateLoop(startAQI, targetAQI, impact);
+}
+
+function simulateLoop(startAQI, targetAQI, impact) {
+  const gradient = simCtx.createLinearGradient(0, 0, 0, simCanvas.height);
+  gradient.addColorStop(0, 'rgba(10,10,26,0.1)');
+  gradient.addColorStop(0.5, 'rgba(26,26,46,0.3)');
+  gradient.addColorStop(1, 'rgba(22,33,62,0.8)');
+  simCtx.fillStyle = gradient;
+  simCtx.fillRect(0, 0, simCanvas.width, simCanvas.height);
+  
+  updateSimulationHUD(startAQI, targetAQI);
+  
+  if(phase < 4 && Math.random() < 0.005) {
+    phase++;
+    document.getElementById('simProgress').textContent = phases[phase];
+    document.getElementById('simPhase').textContent = `PHASE ${phase + 1}/5`;
+    document.getElementById('simProgressBar').style.width = `${(phase + 1) * 20}%`;
+  }
+  
+  // Generate smoke (shortened version)
+  if(phase === 1 && Math.random() < 0.3) {
+    particles.push({
+      x: smokeSources[0].x, y: smokeSources[0].y,
+      vx: (Math.random()-0.5)*2, vy: -1-Math.random(),
+      life: 100, size: 2, color: 'rgba(150,80,40,0.6)'
+    });
+  }
+  
+  // Update particles (simplified)
+  particles.forEach((p, i) => {
+    p.x += p.vx; p.y += p.vy; p.life--;
+    simCtx.globalAlpha = p.life/100;
+    simCtx.fillStyle = p.color;
+    simCtx.beginPath();
+    simCtx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+    simCtx.fill();
+    if(p.life < 0) particles.splice(i,1);
+  });
+  
+  simAnimationId = requestAnimationFrame(() => simulateLoop(startAQI, targetAQI, impact));
+}
+
+function updateSimulationHUD(startAQI, targetAQI) {
+  const elapsed = Math.floor(Date.now() / 1000);
+  document.getElementById('simTimer').textContent = 
+    `${Math.floor(elapsed/60).toString().padStart(2,'0')}:${(elapsed%60).toString().padStart(2,'0')}`;
+}
+</script>
+
 </body>
 </html>
+
+
